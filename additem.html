@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Add Menu Item</title>
+<style>
+    body {
+        font-family: Arial;
+        background: #f4f4f4;
+        padding: 40px;
+    }
+
+    .box {
+        max-width: 400px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+    }
+
+    input {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+    }
+
+    button {
+        width: 100%;
+        padding: 10px;
+        background: #27ae60;
+        color: white;
+        border: none;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Add New Pizza</h2>
+
+    <input type="text" id="name" placeholder="Item Name">
+    <input type="text" id="desc" placeholder="Description">
+    <input type="number" id="price" placeholder="Price">
+    <input type="text" id="img" placeholder="Image URL">
+
+    <button onclick="saveItem()">Save Item</button>
+</div>
+
+<script>
+function saveItem() {
+    const item = {
+        name: document.getElementById('name').value,
+        desc: document.getElementById('desc').value,
+        price: document.getElementById('price').value,
+        img: document.getElementById('img').value
+    };
+
+    if (!item.name || !item.price || !item.img) {
+        alert("Fill required fields!");
+        return;
+    }
+
+    let menu = JSON.parse(localStorage.getItem('pizza_menu')) || [];
+    menu.push(item);
+
+    localStorage.setItem('pizza_menu', JSON.stringify(menu));
+
+    alert("Item added successfully!");
+
+    // clear fields
+    document.getElementById('name').value = "";
+    document.getElementById('desc').value = "";
+    document.getElementById('price').value = "";
+    document.getElementById('img').value = "";
+}
+</script>
+
+</body>
+</html>

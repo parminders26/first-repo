@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PizzaTopia | Premium Hand-Tossed Pizza</title>
+    <style>
+        /* --- CSS STYLES --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        :root {
+            --primary: #e74c3c;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --success: #27ae60;
+        }
+
+        body { background-color: var(--light); color: var(--dark); line-height: 1.6; }
+
+        /* Navigation */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 10%;
+            background: var(--dark);
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .logo { font-size: 1.5rem; font-weight: bold; letter-spacing: 1px; }
+        .logo span { color: var(--primary); }
+
+        .nav-links { display: flex; list-style: none; align-items: center; }
+        .nav-links li a {
+            color: white;
+            text-decoration: none;
+            margin-left: 2rem;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        .cart-btn {
+            background: var(--primary);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        #cart-count {
+            background: white;
+            color: var(--primary);
+            font-size: 0.75rem;
+            padding: 2px 7px;
+            border-radius: 50%;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+
+        /* Hero */
+        .hero {
+            height: 400px;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: white;
+        }
+
+        /* Menu Grid */
+        .container { max-width: 1100px; margin: 50px auto; padding: 0 20px; }
+        .section-title { text-align: center; margin-bottom: 40px; font-size: 2rem; }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: 0.3s;
+        }
+
+        .product-card:hover { transform: translateY(-5px); }
+        .product-card img { width: 100%; height: 200px; object-fit: cover; }
+
+        .card-body { padding: 20px; }
+        .price-tag { color: var(--primary); font-size: 1.25rem; font-weight: bold; }
+
+        .add-btn {
+            width: 100%;
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        /* Bill Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 2000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        #receipt { border: 1px dashed #ccc; padding: 20px; margin-top: 10px; }
+        .receipt-header { text-align: center; margin-bottom: 20px; }
+        .bill-item { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .total-line { border-top: 2px solid #333; margin-top: 15px; padding-top: 10px; font-weight: bold; display: flex; justify-content: space-between; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group input { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; }
+
+        .actions { margin-top: 20px; display: flex; gap: 10px; }
+        .btn-print { flex: 2; background: var(--success); color: white; border: none; padding: 12px; border-radius: 5px; cursor: pointer; }
+        .btn-close { flex: 1; background: #999; color: white; border: none; padding: 12px; border-radius: 5px; cursor: pointer; }
+
+        /* Print Logic */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt, #receipt * { visibility: visible; }
+            #receipt { position: absolute; top: 0; left: 0; width: 100%; border: none; }
+            .btn-print, .btn-close, .form-group, h3 { display: none; }
+        }
+
+        @media (max-width: 600px) {
+            .navbar { padding: 1rem 5%; }
+            .nav-links li a { margin-left: 10px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">PIZZA<span>TOPIA</span></div>
+        <ul class="nav-links">
+            <li><a href="#">HOME</a></li>
+            <li><a href="javascript:void(0)" class="cart-btn" onclick="showBill()">
+                CART 🛒 <span id="cart-count">0</span>
+            </a></li>
+            <li>
+    
+        </ul>
+    </nav>
+
+    <header class="hero">
+        <h1>Deliciously Fresh</h1>
+        <p>Order your favorite pizza in seconds.</p>
+    </header>
+
+    <div class="container">
+        <h2 class="section-title">Select Your Pizza</h2>
+        <div class="product-grid">
+            
+            <div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <img src="https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?auto=format&fit=crop&w=400" alt="Pepperoni">
+                <div class="card-body">
+                    <h3>Pepperoni Feast</h3>
+                    <p>Double pepperoni with extra cheese.</p>
+                    <p class="price-tag">$15.00</p>
+                    <button class="add-btn" onclick="addToCart('Pepperoni Feast', 15.00)">Add to Cart</button>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400" alt="Veggie">
+                <div class="card-body">
+                    <h3>Veggie Supreme</h3>
+                    <p>Mixed peppers, olives, and mushrooms.</p>
+                    <p class="price-tag">$14.00</p>
+                    <button class="add-btn" onclick="addToCart('Veggie Supreme', 14.00)">Add to Cart</button>
+                </div>
+            </div>
+
+
+            <div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">$12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+<div class="product-card">
+                <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=400" alt="Margherita">
+                <div class="card-body">
+                    <h3>Margherita</h3>
+                    <p>Tomato sauce, mozzarella, and basil.</p>
+                    <p class="price-tag">₹12.00</p>
+                    <button class="add-btn" onclick="addToCart('Margherita', 12.00)">Add to Cart</button>
+                </div>
+            </div>
+
+
+        </div>
+        <div class="container no-print">
+    <div class="admin-panel">
+        <h2>Daily Sales Report</h2>
+        <button onclick="clearDailyOrders()" style="background: #e74c3c; color:white; border:none; padding:5px 10px; cursor:pointer; margin-bottom:10px;">Clear All Data</button>
+        <table class="order-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody id="orderLogBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+    </div>
+
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <h3>Complete Your Order</h3>
+            <div class="form-group">
+                <input type="text" id="custName" placeholder="Customer Name">
+                <input type="text" id="custPhone" placeholder="Phone Number">
+            </div>
+
+            <div id="receipt">
+                <div class="receipt-header">
+                    <h2>PIZZA STOP</h2>
+                    <p id="billDate"></p>
+                </div>
+                <div id="custDisplay"></div>
+                <hr style="margin: 10px 0; border: 1px dashed #eee;">
+                <div id="billItems"></div>
+                <div class="total-line">
+                    <span>TOTAL</span>
+                    <span id="billTotal">₹0.00</span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn-print" onclick="printBill()">Print & Finish</button>
+                <button class="btn-close" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+
+function addToCart(name, price) {
+    cart.push({ name, price });
+    document.getElementById('cart-count').innerText = cart.length;
+    
+    // Animation feedback
+    const btn = event.target;
+    btn.innerText = "Added!";
+    btn.style.background = "#27ae60";
+    setTimeout(() => {
+        btn.innerText = "Add to Cart";
+        btn.style.background = "#2c3e50";
+    }, 700);
+}
+
+function showBill() {
+    if(cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+
+    const itemsDiv = document.getElementById('billItems');
+    const totalSpan = document.getElementById('billTotal');
+    const dateDiv = document.getElementById('billDate');
+    let total = 0;
+
+    dateDiv.innerText = new Date().toLocaleString();
+    itemsDiv.innerHTML = '';
+    
+    cart.forEach(item => {
+        total += item.price;
+        itemsDiv.innerHTML += `
+            <div class="bill-item">
+                <span>1x ${item.name}</span>
+                <span>₹${item.price.toFixed(2)}</span>
+            </div>
+        `;
+    });
+
+    totalSpan.innerText = `₹${total.toFixed(2)}`;
+    document.getElementById('billModal').style.display = 'block';
+}
+
+function printBill() {
+    const name = document.getElementById('custName').value || "Guest";
+    const phone = document.getElementById('custPhone').value || "N/A";
+    const totalVal = document.getElementById('billTotal').innerText;
+    
+    // Convert input values to static text for the printer [cite: 5, 14]
+    document.getElementById('custDisplay').innerHTML = `
+        <p><strong>Customer:</strong> ${name}</p>
+        <p><strong>Phone:</strong> ${phone}</p>
+    `;
+
+    // Save order to LocalStorage for your reports 
+    const sales = JSON.parse(localStorage.getItem('pizza_sales') || "[]");
+    sales.push({
+        time: new Date().toLocaleString(),
+        customer: name,
+        items: cart.map(i => i.name).join(", "),
+        total: parseFloat(totalVal.replace('₹', ''))
+    });
+    localStorage.setItem('pizza_sales', JSON.stringify(sales));
+
+    // TRIGGER PRINT: The CSS above will now force this to 1 page [cite: 8, 17]
+    window.print();
+    
+    // 4. AUTO-RESET for the next customer [cite: 32, 36]
+    setTimeout(() => {
+        cart = [];
+        document.getElementById('cart-count').innerText = "0";
+        document.getElementById('custName').value = "";
+        document.getElementById('custPhone').value = "";
+        closeModal();
+    }, 500);
+}
+function closeModal() {
+    document.getElementById('billModal').style.display = 'none';
+}
+
+function checkPassword() {
+    const password = prompt("Enter Admin Password to view reports:");
+    
+    // You can change 'admin123' to whatever password you want
+    if (password === "admin123") {
+        window.location.href = "reports.html";
+    } else {
+        alert("Incorrect password. Access denied.");
+    }
+}
+
+
+
+//window.onload = loadMenu;
+    </script>
+</body>
+</html>
